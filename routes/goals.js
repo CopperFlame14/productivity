@@ -2,12 +2,13 @@ const express = require('express');
 const router = express.Router();
 const Goal = require('../models/Goal');
 const { calculateTimeAllocation } = require('../utils/calculations');
+const { validateCreateGoal, checkGoalValidation, validateUpdateGoal } = require('../validators/goalValidator');
 
 /**
  * POST /api/goals
  * Create new custom goal
  */
-router.post('/', async (req, res) => {
+router.post('/',validateCreateGoal, checkGoalValidation, async (req, res) => {
     try {
         const { name, type, targetTime, priority } = req.body;
 
@@ -62,7 +63,7 @@ router.get('/', async (req, res) => {
  * PUT /api/goals/:id
  * Update goal
  */
-router.put('/:id', async (req, res) => {
+router.put('/:id',validateUpdateGoal,checkGoalValidation, async (req, res) => {
     try {
         const { name, type, targetTime, priority, active } = req.body;
 
