@@ -12,12 +12,17 @@ const {
     calculateHP,
     calculateAnimeRewards
 } = require('../utils/calculations');
+const {
+    validateDailyRecord,
+    checkValidation,
+    validateHistoryQuery
+} = require('../validators/dailyValidator');
 
 /**
  * POST /api/daily
  * Save or update daily record with automatic calculations
  */
-router.post('/', async (req, res) => {
+router.post('/', validateDailyRecord, checkValidation, async (req, res) => {
     try {
         const { tasks, date } = req.body;
 
@@ -186,12 +191,12 @@ router.get('/', async (req, res) => {
  * GET /api/daily/history
  * Get history of daily records
  */
-router.get('/history', async (req, res) => {
+router.get('/history', validateHistoryQuery, checkValidation, async (req, res) => {
     try {
         const { days = 30 } = req.query;
 
         const startDate = new Date();
-        startDate.setDate(startDate.getDate() - parseInt(days));
+        startDate.setDate(startDate.getDate() - Number(days));
         startDate.setHours(0, 0, 0, 0);
 
         const records = await DailyRecord.find({
