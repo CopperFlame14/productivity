@@ -88,6 +88,8 @@ The application uses MongoDB for storing user accounts, daily records, goals, an
 6. Choose the application connection option and copy the connection string.
 7. Add it to your `.env` file as `MONGODB_URI`.
 
+Make sure your Atlas deployment supports transactions. It must be replica-set-backed; a normal MongoDB Atlas cluster supports transactions.
+
 The connection string generally looks like this:
 
 ```env
@@ -112,13 +114,43 @@ Initialize the replica set:
 docker exec productivity-mongo mongosh --eval "rs.initiate()"
 ```
 
-Then update your `.env` file:
+After initialization, MongoDB needs some time to elect a primary. Use the following PowerShell commands to wait until the replica set is ready:
+
+```powershell
+$ready = $false
+
+for ($i = 0; $i -lt 30; $i++) {
+    $state = docker exec productivity-mongo mongosh --quiet --eval "db.hello().isWritablePrimary" 2>$null
+
+    if ($state -match "true") {
+        $ready = $true
+        Write-Host "MongoDB replica set is ready."
+        break
+    }
+
+    Start-Sleep -Seconds 2
+}
+
+if (-not $ready) {
+    Write-Error "MongoDB replica set did not elect a primary within 60 seconds."
+    Write-Host "Check the container logs using: docker logs productivity-mongo"
+    exit 1
+}
+```
+
+If the replica set does not become ready, check the container logs:
+
+```bash
+docker logs productivity-mongo
+```
+
+Once the readiness check succeeds, update your `.env` file:
 
 ```env
 MONGODB_URI=mongodb://localhost:27017/productivity-tracker?replicaSet=rs0
 ```
 
-Make sure the MongoDB container is running before starting the application.
+Make sure the MongoDB container is running and the replica set has elected a primary before starting the application.
 
 ## Running the Application
 
@@ -144,7 +176,7 @@ You can create an account and start exploring the application.
 
 ## Project Structure
 
-Here is a quick overview of the main folders:
+Here is a quick overview of the main folders and files:
 
 ```text
 productivity/
@@ -153,11 +185,14 @@ productivity/
 ├── models/          # MongoDB data models
 ├── public/          # Frontend HTML, CSS and JavaScript
 ├── routes/          # Backend API routes
+├── scripts/         # Utility and maintenance scripts
+├── test/            # Project tests
 ├── utils/           # Shared utilities and calculations
-├── docs/            # Additional documentation
 ├── server.js        # Express application entry point
 ├── package.json     # Dependencies and npm scripts
-└── .env.example     # Environment variable template
+├── package-lock.json
+├── .env.example     # Environment variable template
+└── CONTRIBUTING.md  # Contribution guidelines
 ```
 
 The application uses Express for the backend, MongoDB with Mongoose for data storage, and plain HTML, CSS, and JavaScript for the frontend.
@@ -233,7 +268,8 @@ Here are a few common problems you might encounter.
 **Transaction or replica-set errors**
 
 - Daily save and reset operations require a replica set.
-- Check that your local replica set has been initialized.
+- Check that your local replica set has been initialized and elected a primary.
+- For Docker, inspect the logs using `docker logs productivity-mongo`.
 - A standalone MongoDB instance will not support these transactions.
 
 **Port already in use**
@@ -258,14 +294,27 @@ npm install
 
 ## Testing Your Changes
 
-Before submitting a pull request:
+The project provides the following npm scripts to help verify changes.
 
-- Start the application and check that it works.
-- Test the functionality you changed.
-- Check the browser console and server terminal for errors.
-- Review your changes to make sure unrelated files are not included.
+### Run the test suite
 
-Check `package.json` for the scripts available on your current branch. Run the project's test command when it is available.
+```bash
+npm test
+```
+
+This runs the project's test suite using Node.js's built-in test runner (`node --test`). The test suite does not require a database.
+
+### Check for existing duplicate daily records
+
+```bash
+npm run check:daily-duplicates
+```
+
+This runs `node scripts/check-daily-duplicates.js` to identify existing duplicate daily records.
+
+The check is read-only and does not modify or delete database records. Run it against existing databases before enabling the unique daily-record index.
+
+Please run the relevant checks before submitting a pull request.
 
 ## Working on Changes
 
