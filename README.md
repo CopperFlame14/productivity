@@ -134,12 +134,114 @@ productivity/
 - `GET /api/daily/history?days=30` - Get history
 - `POST /api/daily/reset` - Reset tasks
 
+#### Daily Record Validation
+
+The `POST /api/daily` endpoint validates the request body before processing it.
+
+The `tasks` object must contain all five task objects:
+
+| Task | Required fields |
+|---|---|
+| workout | `completed`, `minutes`, `bonusMinutes` |
+| leetcode | `completed`, `problemsSolved`, `bonusProblems` |
+| project | `completed`, `minutes`, `bonusMinutes` |
+| study | `completed`, `minutes`, `bonusMinutes` |
+| water | `completed`, `glasses` |
+
+Validation rules:
+- `completed` must be a boolean.
+- Numeric fields must be finite, non-negative numbers.
+- `date` is optional and must be a valid ISO 8601 date if provided.
+- All five task objects must be present.
+
+Example request body:
+
+\`\`\`json
+{
+  "tasks": {
+    "workout": {
+      "completed": true,
+      "minutes": 30,
+      "bonusMinutes": 10
+    },
+    "leetcode": {
+      "completed": true,
+      "problemsSolved": 2,
+      "bonusProblems": 1
+    },
+    "project": {
+      "completed": true,
+      "minutes": 60,
+      "bonusMinutes": 30
+    },
+    "study": {
+      "completed": true,
+      "minutes": 45,
+      "bonusMinutes": 25
+    },
+    "water": {
+      "completed": true,
+      "glasses": 8
+    }
+  },
+  "date": "2026-11-30"
+}
+\`\`\`
+
+#### History Query Validation
+
+The optional `days` query parameter must be an integer between 1 and 365.
+
+Examples:
+- `GET /api/daily/history?days=30` - Valid
+- `GET /api/daily/history?days=365` - Valid
+- `GET /api/daily/history?days=0` - Invalid
+- `GET /api/daily/history?days=2.5` - Invalid
+- `GET /api/daily/history?days=366` - Invalid
+
+If omitted, the endpoint uses its default value.
+
 ### Goals
 - `POST /api/goals` - Create goal
 - `GET /api/goals` - Get all goals
 - `PUT /api/goals/:id` - Update goal
 - `DELETE /api/goals/:id` - Delete goal
 - `POST /api/goals/schedule` - Calculate smart schedule
+
+#### Goal Validation
+
+**Creating a goal (`POST /api/goals`):**
+- `name` is required, must be a non-empty string.
+- `targetTime` is required, must be a finite number greater than or equal to 1.
+- `type` is optional and must be `goal` or `hobby`.
+- `priority` is optional and must be `High`, `Medium`, or `Low`.
+
+**Updating a goal (`PUT /api/goals/:id`):**
+- All supported fields are optional, allowing partial updates.
+- If `name` is provided, it must be a non-empty string.
+- If `targetTime` is provided, it must be a finite number greater than or equal to 1.
+- If `type` is provided, it must be `goal` or `hobby`.
+- If `priority` is provided, it must be `High`, `Medium`, or `Low`.
+
+### Validation Error Responses
+
+Invalid request data returns HTTP `400 Bad Request` with an array of validation errors.
+
+Example:
+
+```json
+{
+  "errors": [
+    {
+      "type": "field",
+      "value": -10,
+      "msg": "Target time must be a finite number of at least 1",
+      "path": "targetTime",
+      "location": "body"
+    }
+  ]
+}
+```
 
 ### Anime
 - `GET /api/anime/balance` - Get episode balance
@@ -156,6 +258,7 @@ productivity/
 - `GET /api/analytics/productivity` - Productivity trends
 - `GET /api/analytics/streak` - Streak data
 - `GET /api/analytics/achievements` - Achievements
+
 
 ## Productivity Scoring
 
