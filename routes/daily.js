@@ -11,15 +11,15 @@ const {
 const { recalculateDailyStats } = require('../utils/dailyStats');
 
 function parseRecordDate(value) {
-    if (!value) {
+    if (value === undefined || value === null) {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         return today;
     }
 
-    // Reject objects, arrays, booleans, and other values before Date parsing.
-    // Malformed JSON input must produce a 400 response, not an uncaught error.
-    if (typeof value !== 'string' && typeof value !== 'number') {
+    // Reject empty strings, objects, arrays, booleans, and other values before
+    // Date parsing. Malformed JSON must produce a 400, not an uncaught error.
+    if ((typeof value !== 'string' && typeof value !== 'number') || value === '') {
         return null;
     }
 
