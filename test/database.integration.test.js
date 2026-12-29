@@ -55,3 +55,47 @@ test('MongoDB replica set supports transactions and enforces unique daily record
         await mongoose.disconnect();
     }
 });
+
+test('concurrent daily upserts converge on one record for a user and date', {
+    skip: !mongoUri && 'MONGODB_URI is not configured; integration test requires MongoDB'
+}, async () => {
+    await mongoose.connect(mongoUri);
+    const email = `upsert-race-${randomUUID()}@example.test`;
+    let user;
+
+    try {
+        await User.init();
+        await DailyRecord.init();
+        user = await User.create({
+            name: 'Upsert Race Test',
+            email,
+            password: 'integration-test-password'
+        });
+
+        const date = new Date(2026, 10, 29);
+        const upsert = async () => {
+            try {
+                return await DailyRecord.findOneAndUpdate(
+                    { user: user._id, date },
+                    { $setOnInsert: { user: user._id, date } },
+                    { new: true, upsert: true, setDefaultsOnInsert: true }
+                );
+            } catch (error) {
+                if (error.code !== 11000) throw error;
+                const existing = await DailyRecord.findOne({ user: user._id, date });
+                if (!existing) throw error;
+                return existing;
+            }
+        };
+
+        const results = await Promise.all([upsert(), upsert()]);
+        assert.ok(results[0]._id.equals(results[1]._id));
+        assert.equal(await DailyRecord.countDocuments({ user: user._id, date }), 1);
+    } finally {
+        if (user) {
+            await DailyRecord.deleteMany({ user: user._id });
+            await User.deleteOne({ _id: user._id });
+        }
+        await mongoose.disconnect();
+    }
+});
