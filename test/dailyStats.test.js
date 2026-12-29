@@ -98,3 +98,25 @@ test('recalculation never makes watched episodes exceed unlocked episodes', () =
     assert.equal(totals.animeEpisodesWatched, 3);
     assert.equal(totals.animeEpisodesUnlocked, 3);
 });
+
+test('level milestone episode bonuses are awarded only once when levels are crossed', () => {
+    const records = [];
+    for (let day = 1; day <= 45; day++) {
+        const date = new Date(2026, 0, day);
+        const item = record(date, true);
+        item.scores.rawScore = 100;
+        item.scores.sevenDayAverage = 0;
+        records.push(item);
+    }
+
+    const totals = recalculateDailyStats(records, 0, new Date(2026, 2, 1));
+
+    // Base task rewards are separate; the milestone bonus is 0.5 at level 5
+    // and 1 episode at level 10, not a bonus on every later day.
+    const milestoneBonusTotal = records.reduce(
+        (sum, item) => sum + (item.anime.bonusEpisodes - 0),
+        0
+    );
+    assert.equal(milestoneBonusTotal, 1.5);
+    assert.equal(totals.level, 10);
+});
