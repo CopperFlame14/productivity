@@ -23,15 +23,31 @@ const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:3000')
     .map(origin => origin.trim())
     .filter(Boolean);
 
-app.use(cors({
-    origin(origin, callback) {
-        // Requests without an Origin header are not browser cross-origin requests.
-        if (!origin || allowedOrigins.includes(origin)) {
-            return callback(null, true);
+// Evaluate same-origin requests with access to the incoming request. The
+// cors package's origin callback receives only the Origin value, not req.
+app.use((req, res, next) => {
+    cors({
+        origin(origin, callback) {
+            if (!origin || allowedOrigins.includes(origin)) {
+                return callback(null, true);
+            }
+
+            try {
+                const parsedOrigin = new URL(origin);
+                const requestProtocol = req.protocol;
+                const requestHost = req.get('host');
+                if (parsedOrigin.protocol === `${requestProtocol}:` &&
+                    parsedOrigin.host === requestHost) {
+                    return callback(null, true);
+                }
+            } catch {
+                // Reject malformed Origin values below.
+            }
+
+            return callback(new Error('Origin is not allowed by CORS'));
         }
-        return callback(new Error('Origin is not allowed by CORS'));
-    }
-}));
+    })(req, res, next);
+});
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use('/api/', limiter);
