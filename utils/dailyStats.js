@@ -56,7 +56,14 @@ function recalculateDailyStats(records, watchedEpisodes = 0, asOfDate = new Date
         const level = calculateLevel(totalXP);
 
         const taskRewards = calculateAnimeRewards(record.tasks || {});
-        const levelBonus = level >= 10 ? 1 : level >= 5 ? 0.5 : 0;
+        const previousLevel = previousRecord?.xp?.level || 1;
+        // Award milestone rewards once, when the cumulative level first crosses
+        // each threshold. Rebuilding historical records must not repeat them.
+        const levelBonus = level >= 10 && previousLevel < 10
+            ? 1
+            : level >= 5 && previousLevel < 5
+                ? 0.5
+                : 0;
         const totalRecordUnlocked = taskRewards.totalUnlocked + levelBonus;
         totalUnlocked += totalRecordUnlocked;
         bestStreak = Math.max(bestStreak, currentStreak);
