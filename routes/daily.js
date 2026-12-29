@@ -153,6 +153,17 @@ router.get('/', async (req, res) => {
         );
         res.json(record);
     } catch (error) {
+        // Concurrent first-time requests can both attempt the same upsert.
+        // The unique (user, date) index lets one win; return that record to
+        // the losing request instead of surfacing a duplicate-key 500.
+        if (error.code === 11000) {
+            try {
+                const existing = await DailyRecord.findOne({ user: req.user.id, date: today });
+                if (existing) return res.json(existing);
+            } catch (readError) {
+                console.error('Read daily record after duplicate upsert error:', readError);
+            }
+        }
         console.error('Get daily record error:', error);
         res.status(500).json({ error: 'Failed to fetch daily record' });
     }
