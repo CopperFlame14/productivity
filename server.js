@@ -25,9 +25,19 @@ const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:3000')
 
 app.use(cors({
     origin(origin, callback) {
-        // Requests without an Origin header include same-origin and local
-        // tooling requests; browser cross-origin requests must be allowlisted.
-        if (!origin || allowedOrigins.includes(origin)) {
+        // Requests without an Origin header are not browser cross-origin requests.
+        if (!origin) return callback(null, true);
+
+        // The app serves its frontend and API from the same Express origin.
+        // Browsers still send Origin on same-origin POST requests, so allow
+        // the request host while keeping other cross-origin hosts allowlisted.
+        let originHost;
+        try {
+            originHost = new URL(origin).host;
+        } catch {
+            return callback(new Error('Origin is not allowed by CORS'));
+        }
+        if (allowedOrigins.includes(origin) || originHost === req.get('host')) {
             return callback(null, true);
         }
         return callback(new Error('Origin is not allowed by CORS'));
