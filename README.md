@@ -52,6 +52,8 @@ Set at least these values in `.env`:
 - `PORT`: server port, default `3000`
 - `CLIENT_URL`: comma-separated list of trusted browser origins, for example `http://localhost:3000`
 
+For production, set `CLIENT_URL` in the hosting provider's environment settings to the exact deployed frontend origin(s), not the localhost example. Multiple origins can be comma-separated. If this is missing or incorrect, browsers will block cross-origin API requests.
+
 Start the application:
 
 ```bash
