@@ -84,11 +84,14 @@ test('current streak expires when the latest completed record is older than yest
     assert.equal(totals.bestStreak, 2);
 });
 
-test('current streak remains active when the latest completed record was yesterday', () => {
-    const records = [record('2026-11-01', true), record('2026-11-02', true)];
+test('an empty record today keeps the streak from yesterday active until the next day', () => {
+    const today = record('2026-11-03', false);
+    const records = [record('2026-11-01', true), record('2026-11-02', true), today];
     const totals = recalculateDailyStats(records, 0, new Date('2026-11-03'));
 
     assert.equal(totals.currentStreak, 2);
+    assert.equal(today.streak.current, 0);
+    assert.equal(recalculateDailyStats(records, 0, new Date('2026-11-04')).currentStreak, 0);
 });
 
 test('recalculation never makes watched episodes exceed unlocked episodes', () => {

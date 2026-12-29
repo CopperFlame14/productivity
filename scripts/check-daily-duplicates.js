@@ -7,7 +7,10 @@ async function main() {
         throw new Error('MONGODB_URI is not configured. Set it in your .env file.');
     }
 
-    await mongoose.connect(process.env.MONGODB_URI);
+    await mongoose.connect(process.env.MONGODB_URI, {
+        autoCreate: false,
+        autoIndex: false
+    });
 
     const duplicates = await DailyRecord.aggregate([
         {

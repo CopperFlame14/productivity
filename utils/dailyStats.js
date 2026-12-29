@@ -38,6 +38,7 @@ function recalculateDailyStats(records, watchedEpisodes = 0, asOfDate = new Date
     let totalUnlocked = 0;
     let bestStreak = 0;
     let previousRecord = null;
+    let lastCompletedRecord = null;
 
     for (const record of ordered) {
         const currentStreak = allCoreTasksCompleted(record.tasks)
@@ -91,15 +92,15 @@ function recalculateDailyStats(records, watchedEpisodes = 0, asOfDate = new Date
             totalUnlocked: totalRecordUnlocked
         };
 
+        if (currentStreak > 0) lastCompletedRecord = record;
         previousRecord = record;
     }
 
-    const lastRecord = ordered[ordered.length - 1];
-    const daysSinceLastRecord = lastRecord
-        ? calendarDayNumber(asOfDate) - calendarDayNumber(lastRecord.date)
+    const daysSinceLastCompletion = lastCompletedRecord
+        ? calendarDayNumber(asOfDate) - calendarDayNumber(lastCompletedRecord.date)
         : Infinity;
-    const currentStreak = daysSinceLastRecord >= 0 && daysSinceLastRecord <= 1
-        ? lastRecord.streak.current
+    const currentStreak = daysSinceLastCompletion >= 0 && daysSinceLastCompletion <= 1
+        ? lastCompletedRecord.streak.current
         : 0;
     const safeWatchedEpisodes = Math.max(0, Number.isFinite(watchedEpisodes) ? watchedEpisodes : 0);
 
