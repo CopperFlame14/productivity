@@ -17,6 +17,12 @@ function parseRecordDate(value) {
         return today;
     }
 
+    // Reject objects, arrays, booleans, and other values before Date parsing.
+    // Malformed JSON input must produce a 400 response, not an uncaught error.
+    if (typeof value !== 'string' && typeof value !== 'number') {
+        return null;
+    }
+
     // Treat YYYY-MM-DD as a calendar date, not as a UTC timestamp.
     if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
         const [year, month, day] = value.split('-').map(Number);
@@ -144,8 +150,8 @@ router.post('/', async (req, res) => {
  * Get today's record, creating it only once under the unique index.
  */
 router.get('/', async (req, res) => {
+    const today = parseRecordDate();
     try {
-        const today = parseRecordDate();
         const record = await DailyRecord.findOneAndUpdate(
             { user: req.user.id, date: today },
             { $setOnInsert: { user: req.user.id, date: today } },
