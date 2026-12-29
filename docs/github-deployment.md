@@ -51,8 +51,8 @@ Your `.env` file with MongoDB password is **NOT** pushed to GitHub (protected by
 When you deploy to a hosting service (Render, Vercel, etc.), you'll need to add these environment variables:
 
 ```
-MONGODB_URI=mongodb+srv://Krish:Japan@cluster0.sovbk7z.mongodb.net/productivity-tracker?retryWrites=true&w=majority&appName=Cluster0
-JWT_SECRET=gamified-productivity-2026-secret-key-change-in-production
+MONGODB_URI=<your MongoDB Atlas connection string>
+JWT_SECRET=<generate a long, random secret>
 JWT_EXPIRE=7d
 PORT=3000
 NODE_ENV=production
