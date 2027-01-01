@@ -227,7 +227,7 @@ a:hover{color:var(--highlight)}
 .quest-icon.project{background:rgba(168,85,247,0.1);color:var(--accent-light)}
 .quest-icon.study{background:rgba(34,211,238,0.1);color:var(--highlight)}
 .quest-icon.water{background:rgba(59,130,246,0.1);color:var(--info-light)}
-.quest-info h4{margin:0 0 2px;font-size:0.9375rem}
+.quest-info h3{margin:0 0 2px;font-size:0.9375rem}
 .quest-info .caption{margin:0}
 .quest-inputs{display:flex;gap:var(--sp-2);align-items:center}
 .quest-inputs input{width:72px;padding:var(--sp-2) var(--sp-3);font-size:0.8125rem;text-align:center}
