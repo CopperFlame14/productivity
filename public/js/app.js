@@ -78,7 +78,8 @@ function initAppShell() {
             <main class="content" id="page-content">${existing}</main>
         </div>
     </div>
-    <div class="toast-container" id="toast-container"></div>`;
+    <div class="toast-container" id="toast-container"></div>
+    <div id="toast-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>`;
 
     initMobileMenu();
     // Initialize Lucide icons
@@ -101,12 +102,25 @@ function showToast(message, type = 'info', duration = 3500) {
 
     const t = document.createElement('div');
     t.className = `toast toast--${type}`;
-    t.setAttribute('role', type === 'error' ? 'alert' : 'status');
-    t.setAttribute('aria-live', type === 'error' ? 'assertive' : 'polite');
-    t.setAttribute('aria-atomic', 'true');
+
+    if (type === 'error') {
+        t.setAttribute('role', 'alert');
+        t.setAttribute('aria-live', 'assertive');
+        t.setAttribute('aria-atomic', 'true');
+    }
 
     t.textContent = message;
     c.appendChild(t);
+
+    if (type !== 'error') {
+        const announcer = document.getElementById('toast-announcer');
+        if (announcer) {
+            announcer.textContent = '';
+            setTimeout(() => {
+                announcer.textContent = message;
+            }, 0);
+        }
+    }
 
     setTimeout(() => {
         t.style.animation = 'fadeIn 0.25s ease reverse both';
