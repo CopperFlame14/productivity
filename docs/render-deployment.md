@@ -61,8 +61,8 @@ Add these (5 variables):
 
 | Key | Value |
 |-----|-------|
-| `MONGODB_URI` | `mongodb+srv://Krish:Japan@cluster0.sovbk7z.mongodb.net/productivity-tracker?retryWrites=true&w=majority&appName=Cluster0` |
-| `JWT_SECRET` | `gamified-productivity-2026-secret-key-change-in-production` |
+| `MONGODB_URI` | Your MongoDB Atlas connection string (store it only in Render environment settings) |
+| `JWT_SECRET` | A newly generated, long, random secret |
 | `JWT_EXPIRE` | `7d` |
 | `PORT` | `3000` |
 | `NODE_ENV` | `production` |
