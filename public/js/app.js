@@ -78,7 +78,8 @@ function initAppShell() {
             <main class="content" id="page-content">${existing}</main>
         </div>
     </div>
-    <div class="toast-container" id="toast-container"></div>`;
+    <div class="toast-container" id="toast-container"></div>
+    <div id="toast-announcer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>`;
 
     initMobileMenu();
     // Initialize Lucide icons
@@ -98,11 +99,33 @@ function getInitials(name) { return name.split(' ').map(n => n[0]).join('').toUp
 function showToast(message, type = 'info', duration = 3500) {
     const c = document.getElementById('toast-container');
     if (!c) return;
+
     const t = document.createElement('div');
     t.className = `toast toast--${type}`;
-    t.innerHTML = message;
+
+    if (type === 'error') {
+        t.setAttribute('role', 'alert');
+        t.setAttribute('aria-live', 'assertive');
+        t.setAttribute('aria-atomic', 'true');
+    }
+
+    t.textContent = message;
     c.appendChild(t);
-    setTimeout(() => { t.style.animation = 'fadeIn 0.25s ease reverse both'; setTimeout(() => t.remove(), 250); }, duration);
+
+    if (type !== 'error') {
+        const announcer = document.getElementById('toast-announcer');
+        if (announcer) {
+            announcer.textContent = '';
+            setTimeout(() => {
+                announcer.textContent = message;
+            }, 0);
+        }
+    }
+
+    setTimeout(() => {
+        t.style.animation = 'fadeIn 0.25s ease reverse both';
+        setTimeout(() => t.remove(), 250);
+    }, duration);
 }
 
 function animateNumber(el, target, duration = 900) {
@@ -117,11 +140,25 @@ function animateNumber(el, target, duration = 900) {
 }
 
 function updateXPBar(xp, max = 500) {
-    const pct = ((xp % max) / max) * 100;
+    const currentXP = xp % max;
+    const pct = (currentXP / max) * 100;
+
     const fill = document.getElementById('xp-bar-fill');
     const val = document.getElementById('xp-bar-value');
-    if (fill) fill.style.width = `${pct}%`;
-    if (val) val.textContent = `${xp % max} / ${max} XP`;
+    const track = fill ? fill.parentElement : null;
+
+    if (fill) {
+        fill.style.width = `${pct}%`;
+    }
+
+    if (val) {
+        val.textContent = `${currentXP} / ${max} XP`;
+    }
+
+    if (track) {
+        track.setAttribute('aria-valuenow', currentXP);
+        track.setAttribute('aria-valuemax', max);
+    }
 }
 
 function updateHealthMeter(hp) {
